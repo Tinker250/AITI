@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AITI — AI人格测试</title>
+<style>
+:root{--bg:#0a0a10;--surface:#10101c;--border:#1a1a2e;--text:#e8e8f8;--muted:#50507a;--accent:#7c3aed;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'PingFang SC','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.blob{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(100px);opacity:.14;}
+.b1{width:700px;height:700px;top:-200px;right:-200px;background:#7c3aed;}
+.b2{width:500px;height:500px;bottom:-200px;left:-200px;background:#db2777;}
+.wrap{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:1.5rem 1.2rem 5rem;}
+.screen{display:none;}.screen.active{display:block;}
+
+/* LANG TOGGLE */
+.lang-btn{position:fixed;top:1rem;right:1rem;z-index:200;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.35);color:#a78bfa;font-size:.76rem;font-weight:700;letter-spacing:.1em;padding:.38rem .95rem;border-radius:999px;cursor:pointer;transition:all .2s;user-select:none;}
+.lang-btn:hover{background:rgba(124,58,237,.3);color:#c4b5fd;}
+
+/* LANDING */
+#s-land{text-align:center;padding-top:2.5rem;}
+.eyebrow{display:inline-block;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);color:#a78bfa;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;padding:.36rem 1rem;border-radius:999px;margin-bottom:1.2rem;}
+.logo{font-size:clamp(5rem,20vw,9rem);font-weight:900;letter-spacing:-.06em;background:linear-gradient(135deg,#a78bfa,#f472b6,#fb923c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:.4rem;}
+.kicker{font-size:clamp(.95rem,2.8vw,1.25rem);font-weight:700;color:#c4b5fd;margin-bottom:.5rem;line-height:1.55;}
+.sub{font-size:.85rem;color:var(--muted);margin-bottom:2rem;line-height:1.8;}
+.chars-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin:0 auto 2rem;max-width:780px;}
+.char-card{background:var(--surface);border:1px solid var(--border);border-radius:1rem;padding:.9rem .6rem .7rem;cursor:pointer;transition:transform .2s,border-color .2s;display:flex;flex-direction:column;align-items:center;}
+.char-card:hover{transform:translateY(-4px);}
+.char-card svg{width:72px;height:90px;margin-bottom:.5rem;}
+.cc-name{font-size:.75rem;font-weight:700;text-align:center;}
+.cc-tl{font-size:.62rem;color:var(--muted);margin-top:.18rem;line-height:1.35;text-align:center;}
+
+/* BUTTONS */
+.btn{display:inline-block;border:none;cursor:pointer;font:inherit;padding:.82rem 2.4rem;border-radius:999px;font-size:.98rem;font-weight:700;transition:transform .18s,box-shadow .18s;}
+.btn-primary{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;box-shadow:0 4px 30px rgba(124,58,237,.4);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(124,58,237,.6);}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.12);color:var(--muted);padding:.68rem 2rem;}
+.btn-ghost:hover{border-color:rgba(255,255,255,.25);color:var(--text);}
+
+/* QUIZ */
+#s-quiz{padding-top:2rem;}
+.q-top{margin-bottom:1.8rem;}
+.q-meta{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:.55rem;}
+.prog-track{height:4px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,#7c3aed,#db2777);border-radius:999px;transition:width .4s;}
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:1.4rem;padding:1.9rem 1.7rem;margin-bottom:1.1rem;font-size:1.05rem;font-weight:600;line-height:1.8;}
+.q-dim{font-size:.68rem;color:var(--muted);font-weight:400;margin-bottom:.4rem;letter-spacing:.1em;text-transform:uppercase;}
+.opts{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.3rem;}
+.opt-lbl{display:flex;align-items:flex-start;gap:.8rem;background:var(--surface);border:1.5px solid var(--border);border-radius:.95rem;padding:.88rem 1.15rem;cursor:pointer;transition:border-color .16s,background .16s;user-select:none;}
+.opt-lbl:hover{border-color:rgba(124,58,237,.5);background:rgba(124,58,237,.07);}
+.opt-lbl input[type=radio]{display:none;}
+.opt-lbl:has(input:checked){border-color:#7c3aed;background:rgba(124,58,237,.13);}
+.opt-lbl input:checked~.opt-k{background:#7c3aed;color:#fff;}
+.opt-k{display:flex;align-items:center;justify-content:center;width:1.65rem;height:1.65rem;border-radius:50%;background:rgba(255,255,255,.07);font-size:.72rem;font-weight:700;flex-shrink:0;margin-top:.05rem;transition:background .16s,color .16s;}
+.opt-txt{font-size:.88rem;line-height:1.65;color:var(--text);}
+.q-actions{display:flex;justify-content:space-between;align-items:center;}
+.q-hint{font-size:.76rem;color:var(--muted);}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.shake{animation:shake .35s;}
+
+/* RESULT */
+#s-result{padding-top:2rem;}
+.result-hero{background:var(--surface);border:1px solid var(--border);border-radius:1.5rem;overflow:hidden;margin-bottom:1.1rem;display:grid;grid-template-columns:1fr 1.15fr;min-height:260px;}
+.r-art{display:flex;align-items:flex-end;justify-content:center;padding:1.5rem 1rem 0;border-right:1px solid var(--border);background:rgba(0,0,0,.18);overflow:hidden;}
+.r-art svg{width:100%;max-width:125px;height:auto;}
+.r-info{padding:1.9rem 1.7rem;display:flex;flex-direction:column;justify-content:center;}
+.r-ey{font-size:.66rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.45rem;}
+.r-name{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:.18rem;}
+.r-en{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem;}
+.r-match{display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:.4rem 1rem;border-radius:999px;font-size:.8rem;color:#c4b5fd;margin-bottom:.7rem;}
+.r-tag{font-size:.86rem;color:#7070a0;font-style:italic;}
+.sbox{background:var(--surface);border:1px solid var(--border);border-radius:1.15rem;padding:1.3rem;margin-bottom:.9rem;}
+.sbox h4{font-size:.66rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem;}
+.sbox p,.sbox ul{font-size:.86rem;line-height:1.95;color:#9090c0;}
+.sbox ul{list-style:none;}
+.sbox li::before{content:"▸  ";color:var(--accent);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:.9rem;}
+.ctags{display:flex;flex-wrap:wrap;gap:.45rem;}
+.ctag{background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.24);color:#c4b5fd;padding:.28rem .85rem;border-radius:999px;font-size:.78rem;}
+.brow{display:flex;align-items:center;gap:.55rem;margin-bottom:.48rem;}
+.brow-l{width:5.8rem;font-size:.72rem;color:#606080;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.brow-t{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:999px;overflow:hidden;}
+.brow-f{height:100%;border-radius:999px;width:0;transition:width .9s cubic-bezier(.16,1,.3,1);}
+.brow-n{font-size:.7rem;color:var(--muted);width:1.2rem;text-align:right;flex-shrink:0;}
+.rar-t{height:8px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden;margin-bottom:.42rem;}
+.rar-f{height:100%;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#db2777);width:0;transition:width 1.1s cubic-bezier(.16,1,.3,1);}
+.rar-h{font-size:.76rem;color:var(--muted);}
+.r-actions{display:flex;flex-direction:column;align-items:center;gap:.7rem;margin-top:1.4rem;}
+
+/* TRAJECTORY */
+.traj-scroll{overflow-x:auto;padding:.3rem 0 .6rem;margin:0 -.2rem;}
+.traj-scroll::-webkit-scrollbar{height:3px;}
+.traj-scroll::-webkit-scrollbar-thumb{background:rgba(124,58,237,.3);border-radius:999px;}
+.traj-inner{display:flex;gap:3px;min-width:max-content;padding:0 .2rem;}
+.traj-col{width:27px;display:flex;flex-direction:column;align-items:center;position:relative;}
+.traj-shift-icon{height:18px;font-size:11px;line-height:18px;color:#fbbf24;}
+@keyframes dotPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.traj-choice{width:18px;height:18px;border-radius:50%;flex-shrink:0;animation:dotPop .3s ease-out both;}
+.traj-leader-seg{width:100%;height:8px;margin-top:3px;transition:background .3s;}
+.traj-qnum{font-size:6.5px;color:var(--muted);margin-top:3px;line-height:1;}
+.traj-emoji{font-size:9px;margin-top:1px;line-height:1;}
+.traj-legend{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.7rem;}
+.traj-legend-item{display:flex;align-items:center;gap:.28rem;font-size:.66rem;color:#8080a0;}
+.traj-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.traj-section-label{font-size:.62rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin:.65rem 0 .3rem;}
+.traj-shifts-list{display:flex;flex-direction:column;gap:.4rem;margin-top:.65rem;}
+.traj-shift-item{display:flex;align-items:center;gap:.55rem;}
+.traj-shift-badge{background:rgba(251,191,36,.12);color:#fbbf24;border:1px solid rgba(251,191,36,.28);padding:.1rem .4rem;border-radius:.3rem;font-size:.66rem;font-weight:700;flex-shrink:0;}
+.traj-shift-arrow{font-size:.75rem;color:#50507a;}
+.traj-shift-from,.traj-shift-to{font-size:.75rem;font-weight:600;}
+.traj-no-shift{font-size:.8rem;color:var(--muted);text-align:center;padding:.6rem;opacity:.8;}
+.traj-tip{font-size:.7rem;color:var(--muted);opacity:.7;margin-top:.5rem;}
+
+/* ALL TYPES */
+#s-types{padding-top:2rem;text-align:center;}
+.at-title{font-size:1.75rem;font-weight:800;margin-bottom:.3rem;}
+.at-sub{font-size:.83rem;color:var(--muted);margin-bottom:1.8rem;}
+.at-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;margin-bottom:2rem;}
+.at-card{background:var(--surface);border:1px solid var(--border);border-radius:1rem;padding:1rem .7rem;text-align:center;transition:transform .2s;}
+.at-card:hover{transform:translateY(-3px);}
+.at-card svg{width:65px;height:80px;margin-bottom:.5rem;}
+.at-cn{font-size:.82rem;font-weight:700;margin-bottom:.12rem;}
+.at-en{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.35rem;}
+.at-tl{font-size:.72rem;color:#606080;line-height:1.5;}
+.at-r{display:inline-block;margin-top:.45rem;font-size:.66rem;padding:.16rem .5rem;border-radius:999px;background:rgba(255,255,255,.05);color:var(--muted);}
+
+@media(max-width:640px){
+  .result-hero{grid-template-columns:1fr;}
+  .r-art{border-right:none;border-bottom:1px solid var(--border);padding:1.2rem;}
+  .two-col{grid-template-columns:1fr;}
+  .chars-grid,.at-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:360px){.chars-grid,.at-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="lang-btn" id="lang-btn" onclick="toggleLang()">EN</div>
+<div class="wrap">
+
+<section id="s-land" class="screen active">
+  <div class="eyebrow" id="l-eyebrow">AI Identity Type Indicator · 2026</div>
+  <div class="logo">AITI</div>
+  <div class="kicker" id="l-kicker">什么MBTI，什么SBTI，都弱爆了！<br>AI时代，我们需要的是 AITI</div>
+  <div class="sub" id="l-sub">一个给 Agent 和人类都适用的人格测试 · 25题揭示你在AI纪元的真实人格</div>
+  <div class="chars-grid" id="land-chars"></div>
+  <button class="btn btn-primary" id="l-start-btn" onclick="startQuiz()" style="margin-bottom:.8rem">开始测试 →</button><br>
+  <button class="btn btn-ghost" id="l-types-btn" onclick="goTypes()">查看全部 10 种人格</button>
+</section>
+
+<section id="s-quiz" class="screen">
+  <div class="q-top">
+    <div class="q-meta"><span id="q-num">第 1 / 25 题</span><span id="q-pct">0%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+  </div>
+  <div class="q-card"><div class="q-dim" id="q-dim"></div><div id="q-text"></div></div>
+  <div class="opts" id="opts"></div>
+  <div class="q-actions">
+    <span class="q-hint" id="q-hint">选一个就行，没有对错</span>
+    <button class="btn btn-primary" id="next-btn" onclick="nextQ()">下一题 →</button>
+  </div>
+</section>
+
+<section id="s-result" class="screen">
+  <div class="result-hero">
+    <div class="r-art" id="r-art"></div>
+    <div class="r-info">
+      <div class="r-ey" id="r-ey">你的 AITI 人格类型</div>
+      <div class="r-name" id="r-name"></div>
+      <div class="r-en" id="r-en"></div>
+      <div class="r-match" id="r-match"></div>
+      <div class="r-tag" id="r-tag"></div>
+    </div>
+  </div>
+  <div class="sbox"><h4 id="r-desc-h">🧠 人格解读</h4><p id="r-desc"></p></div>
+  <div class="two-col">
+    <div class="sbox"><h4 id="r-str-h">✨ 优势</h4><ul id="r-str"></ul></div>
+    <div class="sbox"><h4 id="r-weak-h">⚠️ 弱点</h4><ul id="r-weak"></ul></div>
+  </div>
+  <div class="sbox"><h4 id="r-compat-h">🤝 最佳搭档</h4><div class="ctags" id="r-compat"></div></div>
+  <div class="sbox" id="r-traj-box">
+    <h4 id="r-traj-h">🗺️ 答题轨迹</h4>
+    <div id="r-traj"></div>
+  </div>
+  <div class="r-actions">
+    <button class="btn btn-primary" id="r-retake-btn" onclick="goLand()">再测一次</button>
+    <button class="btn btn-ghost" id="r-types-btn" onclick="goTypes()">查看全部 10 种人格</button>
+  </div>
+</section>
+
+<section id="s-types" class="screen">
+  <div class="at-title" id="at-title">全部 10 种人格</div>
+  <div class="at-sub" id="at-sub">AI时代炼丹师与怀疑论者完整图鉴</div>
+  <div class="at-grid" id="at-grid"></div>
+  <button class="btn btn-ghost" id="at-back-btn" onclick="goBack()">← 返回</button>
+</section>
+
+</div>
+<script>
+/* ══════════════════════════════
+   CHARACTER SVGs
+══════════════════════════════ */
+const CHARS={
+DHD:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#3b82f6" opacity=".2"/>
+<rect x="56" y="160" width="19" height="30" rx="9" fill="#1d4ed8"/>
+<rect x="85" y="160" width="19" height="30" rx="9" fill="#1d4ed8"/>
+<rect x="36" y="100" width="88" height="66" rx="22" fill="#2563eb"/>
+<rect x="12" y="108" width="26" height="50" rx="13" fill="#2563eb"/>
+<ellipse cx="30" cy="118" rx="18" ry="7" fill="#1e40af"/>
+<rect x="12" y="118" width="36" height="42" fill="#1e3a8a"/>
+<ellipse cx="30" cy="160" rx="18" ry="7" fill="#1e40af"/>
+<ellipse cx="30" cy="118" rx="18" ry="7" fill="#2563eb" opacity=".8"/>
+<line x1="14" y1="128" x2="46" y2="128" stroke="#60a5fa" stroke-width="1.2" opacity=".6"/>
+<line x1="14" y1="138" x2="46" y2="138" stroke="#60a5fa" stroke-width="1.2" opacity=".6"/>
+<line x1="14" y1="148" x2="46" y2="148" stroke="#60a5fa" stroke-width="1.2" opacity=".5"/>
+<text x="18" y="144" fill="#93c5fd" font-size="9" font-weight="bold" font-family="monospace">1PB</text>
+<rect x="122" y="108" width="26" height="50" rx="13" fill="#2563eb"/>
+<rect x="120" y="95" width="22" height="13" rx="3" fill="#1e40af"/>
+<line x1="122" y1="100" x2="138" y2="100" stroke="#60a5fa" stroke-width="1.2"/>
+<rect x="114" y="152" width="18" height="11" rx="2" fill="#1d4ed8" opacity=".7"/>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<rect x="47" y="38" width="66" height="20" rx="10" fill="#1e1e2e"/>
+<ellipse cx="80" cy="40" rx="30" ry="14" fill="#1e1e2e"/>
+<circle cx="66" cy="65" r="7.5" fill="white"/>
+<circle cx="94" cy="65" r="7.5" fill="white"/>
+<circle cx="67" cy="66" r="4" fill="#1e3a8a"/>
+<circle cx="95" cy="66" r="4" fill="#1e3a8a"/>
+<circle cx="68" cy="64.5" r="1.3" fill="white"/>
+<circle cx="96" cy="64.5" r="1.3" fill="white"/>
+<path d="M108 48 Q113 42 118 50 Q118 57 113 57Z" fill="#93c5fd" opacity=".85"/>
+<path d="M69 80 Q80 87 91 80" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>`,
+
+SCL:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#ef4444" opacity=".2"/>
+<rect x="4" y="70" width="22" height="112" rx="4" fill="#7f1d1d"/>
+<rect x="6" y="75" width="18" height="6" rx="1" fill="#fca5a5" opacity=".5"/>
+<rect x="6" y="83" width="18" height="6" rx="1" fill="#fca5a5" opacity=".4"/>
+<rect x="6" y="91" width="18" height="6" rx="1" fill="#fca5a5" opacity=".5"/>
+<rect x="6" y="99" width="18" height="6" rx="1" fill="#ef4444" opacity=".6"/>
+<rect x="6" y="107" width="18" height="6" rx="1" fill="#fca5a5" opacity=".4"/>
+<rect x="8" y="116" width="4" height="4" rx="1" fill="#22c55e"/>
+<rect x="8" y="122" width="4" height="4" rx="1" fill="#22c55e"/>
+<rect x="134" y="70" width="22" height="112" rx="4" fill="#7f1d1d"/>
+<rect x="136" y="75" width="18" height="6" rx="1" fill="#fca5a5" opacity=".5"/>
+<rect x="136" y="83" width="18" height="6" rx="1" fill="#fca5a5" opacity=".4"/>
+<rect x="136" y="91" width="18" height="6" rx="1" fill="#ef4444" opacity=".6"/>
+<rect x="136" y="99" width="18" height="6" rx="1" fill="#fca5a5" opacity=".5"/>
+<rect x="148" y="116" width="4" height="4" rx="1" fill="#22c55e"/>
+<rect x="56" y="160" width="19" height="30" rx="9" fill="#b91c1c"/>
+<rect x="85" y="160" width="19" height="30" rx="9" fill="#b91c1c"/>
+<rect x="34" y="100" width="92" height="66" rx="22" fill="#ef4444"/>
+<rect x="88" y="46" width="64" height="26" rx="8" fill="white"/>
+<path d="M98 72 L104 80 L92 72Z" fill="white"/>
+<text x="92" y="58" fill="#ef4444" font-size="8" font-weight="900" font-family="monospace">2T PARAMS</text>
+<text x="96" y="68" fill="#b91c1c" font-size="7" font-family="monospace">↑ MORE</text>
+<rect x="12" y="108" width="24" height="48" rx="12" fill="#ef4444"/>
+<rect x="124" y="102" width="24" height="48" rx="12" fill="#ef4444"/>
+<rect x="131" y="78" width="9" height="22" rx="4" fill="#fed7aa"/>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<rect x="47" y="40" width="66" height="18" rx="9" fill="#1a1a2a"/>
+<ellipse cx="80" cy="42" rx="30" ry="13" fill="#1a1a2a"/>
+<rect x="56" y="61" width="20" height="13" rx="4" fill="#7f1d1d"/>
+<rect x="84" y="61" width="20" height="13" rx="4" fill="#7f1d1d"/>
+<line x1="76" y1="67" x2="84" y2="67" stroke="#7f1d1d" stroke-width="2.5"/>
+<line x1="44" y1="67" x2="56" y2="67" stroke="#991b1b" stroke-width="2"/>
+<line x1="104" y1="67" x2="114" y2="67" stroke="#991b1b" stroke-width="2"/>
+<path d="M65 82 Q80 94 95 82" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>`,
+
+HPA:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#f59e0b" opacity=".2"/>
+<rect x="56" y="160" width="19" height="30" rx="9" fill="#b45309"/>
+<rect x="85" y="160" width="19" height="30" rx="9" fill="#b45309"/>
+<rect x="36" y="100" width="88" height="66" rx="22" fill="#fef3c7"/>
+<path d="M80 104 L60 126 L80 122Z" fill="#fde68a"/>
+<path d="M80 104 L100 126 L80 122Z" fill="#fde68a"/>
+<rect x="12" y="106" width="26" height="52" rx="13" fill="#fef3c7"/>
+<rect x="122" y="106" width="26" height="52" rx="13" fill="#fef3c7"/>
+<rect x="4" y="116" width="32" height="28" rx="5" fill="#1e1e2e"/>
+<rect x="6" y="118" width="28" height="24" rx="3" fill="#0f172a"/>
+<polyline points="8,138 12,136 16,132 20,128 24,124 30,121" stroke="#f59e0b" stroke-width="1.8" fill="none"/>
+<text x="7" y="141" fill="#f59e0b" font-size="5" font-family="monospace">loss</text>
+<text x="24" y="144" fill="#64748b" font-size="5" font-family="monospace">↓</text>
+<rect x="90" y="120" width="8" height="26" rx="4" fill="#ef4444" opacity=".7"/>
+<rect x="100" y="118" width="8" height="28" rx="4" fill="#3b82f6" opacity=".7"/>
+<rect x="110" y="122" width="8" height="24" rx="4" fill="#10b981" opacity=".7"/>
+<rect x="88" y="118" width="34" height="5" rx="2" fill="#d97706"/>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<path d="M50 54 Q42 28 56 26 Q58 40 60 40" fill="#1a1a2a"/>
+<path d="M80 35 Q76 16 84 14 Q86 28 86 28" fill="#1a1a2a"/>
+<path d="M104 50 Q112 26 120 30 Q110 44 108 48" fill="#1a1a2a"/>
+<ellipse cx="80" cy="43" rx="29" ry="15" fill="#1a1a2a"/>
+<circle cx="64" cy="65" r="12" fill="white" stroke="#d97706" stroke-width="2.5"/>
+<circle cx="96" cy="65" r="12" fill="white" stroke="#d97706" stroke-width="2.5"/>
+<circle cx="64" cy="65" r="8" fill="#bfdbfe" opacity=".55"/>
+<circle cx="96" cy="65" r="8" fill="#bfdbfe" opacity=".55"/>
+<circle cx="64" cy="65" r="4.5" fill="#1d4ed8" opacity=".85"/>
+<circle cx="96" cy="65" r="4.5" fill="#1d4ed8" opacity=".85"/>
+<line x1="76" y1="65" x2="84" y2="65" stroke="#d97706" stroke-width="3"/>
+<path d="M68 82 Q80 90 92 82" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>`,
+
+RLP:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#10b981" opacity=".2"/>
+<path d="M36 128 Q28 190 50 196 L110 196 Q132 190 124 128Z" fill="#065f46"/>
+<rect x="36" y="96" width="88" height="66" rx="22" fill="#059669"/>
+<path d="M80 102 L60 122 L80 118Z" fill="#047857"/>
+<path d="M80 102 L100 122 L80 118Z" fill="#047857"/>
+<rect x="10" y="104" width="28" height="54" rx="14" fill="#059669"/>
+<rect x="122" y="104" width="28" height="54" rx="14" fill="#059669"/>
+<rect x="118" y="116" width="30" height="38" rx="5" fill="#d1fae5"/>
+<rect x="120" y="118" width="26" height="34" rx="4" fill="#ecfdf5"/>
+<rect x="120" y="118" width="4" height="34" rx="2" fill="#6ee7b7"/>
+<text x="124" y="133" fill="#065f46" font-size="12" font-weight="900" font-family="sans-serif">RL</text>
+<text x="122" y="145" fill="#059669" font-size="6.5" font-family="sans-serif">圣典</text>
+<rect x="115" y="112" width="38" height="46" rx="7" fill="#10b981" opacity=".15"/>
+<text x="14" y="90" fill="#34d399" font-size="18" opacity=".8">👍</text>
+<text x="130" y="88" fill="#f87171" font-size="15" opacity=".7">👎</text>
+<text x="22" y="72" fill="#34d399" font-size="11" opacity=".6">✓</text>
+<text x="130" y="108" fill="#f87171" font-size="11" opacity=".5">✗</text>
+<ellipse cx="24" cy="152" rx="12" ry="8" fill="#fed7aa"/>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<rect x="48" y="40" width="64" height="18" rx="9" fill="#1a1a2a"/>
+<ellipse cx="80" cy="42" rx="30" ry="14" fill="#1a1a2a"/>
+<path d="M58 65 Q66 61 74 65" stroke="#7c5c3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M86 65 Q94 61 102 65" stroke="#7c5c3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M67 80 Q80 90 93 80" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="80" cy="32" rx="28" ry="7" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity=".85"/>
+</svg>`,
+
+PWZ:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#8b5cf6" opacity=".2"/>
+<path d="M36 118 Q28 190 50 196 L110 196 Q132 190 124 118Z" fill="#4c1d95"/>
+<rect x="36" y="98" width="88" height="60" rx="22" fill="#7c3aed"/>
+<text x="50" y="138" fill="#c4b5fd" font-size="11" opacity=".5">✦</text>
+<text x="92" y="148" fill="#c4b5fd" font-size="9" opacity=".4">✦</text>
+<rect x="12" y="106" width="26" height="50" rx="13" fill="#7c3aed"/>
+<rect x="122" y="106" width="26" height="50" rx="13" fill="#7c3aed"/>
+<rect x="136" y="82" width="6" height="46" rx="3" fill="#fbbf24"/>
+<circle cx="139" cy="80" r="9" fill="#fbbf24"/>
+<circle cx="139" cy="80" r="5" fill="#fef9c3"/>
+<rect x="4" y="52" width="80" height="42" rx="9" fill="white"/>
+<path d="M60 94 L66 102 L52 94Z" fill="white"/>
+<text x="9" y="67" fill="#4c1d95" font-size="6.5" font-family="monospace">You are an expert</text>
+<text x="9" y="77" fill="#7c3aed" font-size="6.5" font-family="monospace">AI assistant. Your</text>
+<text x="9" y="87" fill="#7c3aed" font-size="6.5" font-family="monospace">task is to...</text>
+<text x="122" y="56" fill="#a78bfa" font-size="14" font-weight="bold" opacity=".8">{ }</text>
+<text x="108" y="44" fill="#c4b5fd" font-size="11" opacity=".6">[ ]</text>
+<rect x="69" y="88" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="66" rx="34" ry="32" fill="#fde8c8"/>
+<path d="M48 52 L80 2 L112 52Z" fill="#4c1d95"/>
+<ellipse cx="80" cy="52" rx="34" ry="10" fill="#6d28d9"/>
+<text x="71" y="36" fill="#fbbf24" font-size="16">★</text>
+<path d="M58 65 Q66 60 74 65" stroke="#5d4037" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M86 65 Q94 60 102 65" stroke="#5d4037" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M67 79 Q80 88 92 79" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>`,
+
+BWP:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#f97316" opacity=".2"/>
+<rect x="56" y="162" width="19" height="28" rx="9" fill="#c2410c"/>
+<rect x="85" y="162" width="19" height="28" rx="9" fill="#c2410c"/>
+<rect x="36" y="100" width="88" height="68" rx="22" fill="#f97316"/>
+<rect x="12" y="104" width="26" height="54" rx="13" fill="#f97316"/>
+<rect x="122" y="104" width="26" height="54" rx="13" fill="#f97316"/>
+<rect x="4" y="112" width="36" height="44" rx="5" fill="#1e1e2e"/>
+<rect x="6" y="114" width="32" height="40" rx="3" fill="#0f172a"/>
+<text x="8" y="124" fill="#f97316" font-size="5.5" font-weight="bold" font-family="monospace">LEADERBOARD</text>
+<text x="8" y="133" fill="#fbbf24" font-size="5" font-family="monospace">#1 Us   HLE:94</text>
+<text x="8" y="141" fill="#94a3b8" font-size="5" font-family="monospace">#2 Them   91</text>
+<text x="8" y="149" fill="#94a3b8" font-size="5" font-family="monospace">#3 Other  88</text>
+<rect x="122" y="110" width="20" height="24" rx="3" fill="#fbbf24"/>
+<path d="M118 116 Q110 124 118 130 L122 130 L122 116Z" fill="#fbbf24"/>
+<path d="M142 116 Q150 124 142 130 L138 130 L138 116Z" fill="#fbbf24"/>
+<rect x="126" y="132" width="12" height="6" rx="2" fill="#f59e0b"/>
+<rect x="122" y="137" width="20" height="5" rx="2" fill="#f59e0b"/>
+<text x="126" y="126" fill="white" font-size="8" font-weight="bold">#1</text>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<rect x="48" y="40" width="64" height="18" rx="9" fill="#1a1a2a"/>
+<ellipse cx="80" cy="42" rx="30" ry="14" fill="#1a1a2a"/>
+<text x="57" y="72" fill="#f97316" font-size="17">★</text>
+<text x="83" y="72" fill="#f97316" font-size="17">★</text>
+<path d="M60 83 Q80 98 100 83" stroke="#9a6b4b" stroke-width="3" fill="none" stroke-linecap="round"/>
+<ellipse cx="55" cy="79" rx="9" ry="6" fill="#f87171" opacity=".28"/>
+<ellipse cx="105" cy="79" rx="9" ry="6" fill="#f87171" opacity=".28"/>
+</svg>`,
+
+HLD:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#06b6d4" opacity=".18"/>
+<rect x="56" y="160" width="19" height="30" rx="9" fill="#0e7490"/>
+<rect x="85" y="160" width="19" height="30" rx="9" fill="#0e7490"/>
+<rect x="36" y="98" width="88" height="68" rx="22" fill="#0891b2"/>
+<ellipse cx="60" cy="110" rx="16" ry="9" fill="#e0f2fe" opacity=".25"/>
+<ellipse cx="90" cy="106" rx="18" ry="10" fill="#e0f2fe" opacity=".2"/>
+<rect x="12" y="106" width="26" height="50" rx="13" fill="#0891b2"/>
+<rect x="122" y="106" width="26" height="50" rx="13" fill="#0891b2"/>
+<ellipse cx="135" cy="100" rx="14" ry="10" fill="#fed7aa"/>
+<rect x="76" y="40" width="78" height="32" rx="9" fill="white"/>
+<path d="M86 72 L80 80 L94 72Z" fill="white"/>
+<text x="81" y="55" fill="#0e7490" font-size="8" font-weight="bold">RAG能修的！</text>
+<text x="82" y="66" fill="#0891b2" font-size="7">不是幻觉~</text>
+<text x="14" y="78" fill="#22d3ee" font-size="22" font-weight="bold" opacity=".65">?</text>
+<text x="138" y="92" fill="#67e8f9" font-size="16" font-weight="bold" opacity=".55">?</text>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<ellipse cx="50" cy="54" rx="13" ry="8" fill="#e0f2fe" opacity=".45"/>
+<ellipse cx="68" cy="42" rx="17" ry="10" fill="#e0f2fe" opacity=".4"/>
+<ellipse cx="93" cy="40" rx="17" ry="10" fill="#e0f2fe" opacity=".4"/>
+<ellipse cx="112" cy="52" rx="13" ry="8" fill="#e0f2fe" opacity=".45"/>
+<path d="M46 52 Q55 30 67 38 Q72 24 80 32 Q88 20 96 30 Q108 22 114 42" stroke="#1a1a2a" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="66" cy="67" r="7" fill="white"/>
+<circle cx="94" cy="67" r="7" fill="white"/>
+<path d="M59 63 Q66 59 73 63" stroke="#5d4037" stroke-width="2.5" fill="white" stroke-linecap="round"/>
+<path d="M87 63 Q94 59 101 63" stroke="#5d4037" stroke-width="2.5" fill="white" stroke-linecap="round"/>
+<circle cx="66" cy="68" r="3.5" fill="#0e7490"/>
+<circle cx="94" cy="68" r="3.5" fill="#0e7490"/>
+<path d="M68 81 Q80 88 92 81" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>`,
+
+SGD:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#ec4899" opacity=".2"/>
+<rect x="52" y="156" width="24" height="36" rx="8" fill="#9d174d"/>
+<rect x="84" y="156" width="24" height="36" rx="8" fill="#9d174d"/>
+<rect x="36" y="94" width="88" height="72" rx="18" fill="#db2777"/>
+<rect x="50" y="100" width="60" height="18" rx="5" fill="#be185d"/>
+<rect x="50" y="120" width="60" height="18" rx="5" fill="#be185d"/>
+<rect x="50" y="140" width="60" height="16" rx="5" fill="#be185d"/>
+<rect x="10" y="100" width="28" height="56" rx="14" fill="#db2777"/>
+<rect x="122" y="100" width="28" height="56" rx="14" fill="#db2777"/>
+<path d="M14 106 L42 106 L42 140 Q42 156 28 162 Q14 156 14 140Z" fill="#f9a8d4" stroke="#ec4899" stroke-width="2"/>
+<rect x="21" y="122" width="14" height="12" rx="3" fill="#be185d"/>
+<path d="M24 122 Q24 116 28 116 Q32 116 32 122" stroke="#be185d" stroke-width="2.5" fill="none"/>
+<circle cx="28" cy="128" r="2.5" fill="#f9a8d4"/>
+<text x="118" y="82" fill="#fbbf24" font-size="20">⚠</text>
+<text x="8" y="84" fill="#fbbf24" font-size="14" opacity=".6">⚠</text>
+<text x="130" y="168" fill="#fbbf24" font-size="12" opacity=".5">⚠</text>
+<rect x="69" y="86" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="64" rx="35" ry="33" fill="#fde8c8"/>
+<path d="M46 58 Q44 28 80 22 Q116 28 114 58 L106 60 Q100 38 80 34 Q60 38 54 60Z" fill="#be185d"/>
+<circle cx="66" cy="66" r="7.5" fill="white"/>
+<circle cx="94" cy="66" r="7.5" fill="white"/>
+<circle cx="66" cy="66" r="4.5" fill="#ec4899"/>
+<circle cx="94" cy="66" r="4.5" fill="#ec4899"/>
+<circle cx="66" cy="64.5" r="1.5" fill="white"/>
+<circle cx="94" cy="64.5" r="1.5" fill="white"/>
+<line x1="58" y1="57" x2="74" y2="61" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/>
+<line x1="86" y1="61" x2="102" y2="57" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/>
+<line x1="69" y1="80" x2="91" y2="80" stroke="#9a6b4b" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`,
+
+DSM:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#84cc16" opacity=".2"/>
+<rect x="56" y="160" width="19" height="30" rx="9" fill="#4d7c0f"/>
+<rect x="85" y="160" width="19" height="30" rx="9" fill="#4d7c0f"/>
+<rect x="36" y="98" width="88" height="68" rx="22" fill="#f7fee7"/>
+<path d="M80 102 L58 124 L80 120Z" fill="#ecfccb"/>
+<path d="M80 102 L102 124 L80 120Z" fill="#ecfccb"/>
+<rect x="88" y="122" width="24" height="26" rx="4" fill="#d9f99d"/>
+<line x1="94" y1="122" x2="94" y2="136" stroke="#65a30d" stroke-width="2"/>
+<line x1="100" y1="122" x2="100" y2="138" stroke="#84cc16" stroke-width="2"/>
+<line x1="106" y1="122" x2="106" y2="134" stroke="#a3e635" stroke-width="2"/>
+<rect x="10" y="106" width="28" height="52" rx="14" fill="#f7fee7"/>
+<rect x="122" y="106" width="28" height="52" rx="14" fill="#f7fee7"/>
+<rect x="2" y="118" width="26" height="18" rx="4" fill="#84cc16"/>
+<text x="5" y="131" fill="white" font-size="9" font-weight="bold" font-family="monospace">2T</text>
+<path d="M28 122 L36 127 L28 132" fill="#65a30d"/>
+<line x1="28" y1="127" x2="36" y2="127" stroke="#65a30d" stroke-width="2"/>
+<rect x="126" y="126" width="24" height="14" rx="3" fill="#84cc16"/>
+<text x="128" y="136" fill="white" font-size="7.5" font-weight="bold" font-family="monospace">0.1B</text>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<rect x="48" y="40" width="64" height="18" rx="9" fill="#1a1a2a"/>
+<ellipse cx="80" cy="42" rx="30" ry="14" fill="#1a1a2a"/>
+<circle cx="65" cy="66" r="10" fill="none" stroke="#65a30d" stroke-width="2.5"/>
+<circle cx="95" cy="66" r="10" fill="none" stroke="#65a30d" stroke-width="2.5"/>
+<line x1="75" y1="66" x2="85" y2="66" stroke="#65a30d" stroke-width="2.5"/>
+<line x1="46" y1="66" x2="55" y2="66" stroke="#65a30d" stroke-width="2"/>
+<line x1="105" y1="66" x2="114" y2="66" stroke="#65a30d" stroke-width="2"/>
+<circle cx="65" cy="66" r="5" fill="#1a2e05" opacity=".9"/>
+<circle cx="95" cy="66" r="5" fill="#1a2e05" opacity=".9"/>
+<circle cx="66" cy="64.5" r="1.5" fill="white"/>
+<circle cx="96" cy="64.5" r="1.5" fill="white"/>
+<path d="M70 80 Q82 88 92 80" stroke="#9a6b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>`,
+
+NAI:`<svg viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="80" cy="197" rx="36" ry="5" fill="#64748b" opacity=".2"/>
+<rect x="56" y="160" width="19" height="30" rx="9" fill="#475569"/>
+<rect x="85" y="160" width="19" height="30" rx="9" fill="#475569"/>
+<rect x="36" y="100" width="88" height="66" rx="22" fill="#64748b"/>
+<text x="50" y="130" fill="#94a3b8" font-size="7.5" font-family="monospace">LLM =</text>
+<text x="44" y="141" fill="#94a3b8" font-size="7.5" font-family="monospace">autocomplete</text>
+<rect x="10" y="108" width="60" height="18" rx="9" fill="#64748b"/>
+<rect x="90" y="108" width="60" height="18" rx="9" fill="#64748b"/>
+<rect x="34" y="112" width="92" height="20" rx="10" fill="#475569"/>
+<ellipse cx="20" cy="118" rx="10" ry="8" fill="#fed7aa"/>
+<ellipse cx="140" cy="118" rx="10" ry="8" fill="#fed7aa"/>
+<rect x="82" y="38" width="70" height="30" rx="8" fill="white"/>
+<path d="M90 68 L86 76 L98 68Z" fill="white"/>
+<text x="87" y="51" fill="#475569" font-size="7.5" font-family="monospace">= 自动补全</text>
+<text x="87" y="62" fill="#94a3b8" font-size="7" font-family="monospace">别被骗了</text>
+<line x1="10" y1="140" x2="30" y2="140" stroke="#475569" stroke-width="1" opacity=".5"/>
+<line x1="10" y1="146" x2="24" y2="146" stroke="#475569" stroke-width="1" opacity=".4"/>
+<line x1="130" y1="138" x2="148" y2="138" stroke="#475569" stroke-width="1" opacity=".5"/>
+<rect x="69" y="90" width="22" height="14" rx="7" fill="#fed7aa"/>
+<ellipse cx="80" cy="68" rx="35" ry="33" fill="#fde8c8"/>
+<rect x="48" y="40" width="64" height="20" rx="10" fill="#334155"/>
+<ellipse cx="80" cy="42" rx="30" ry="14" fill="#334155"/>
+<line x1="58" y1="58" x2="72" y2="58" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="88" y1="54" x2="102" y2="58" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="66" cy="67" r="7" fill="white"/>
+<circle cx="94" cy="67" r="7" fill="white"/>
+<path d="M59 63 Q66 60 73 63" stroke="#5d4037" stroke-width="2.5" fill="white" stroke-linecap="round"/>
+<path d="M87 60 Q94 58 101 62" stroke="#5d4037" stroke-width="2.5" fill="white" stroke-linecap="round"/>
+<circle cx="66" cy="68" r="3.5" fill="#475569"/>
+<circle cx="94" cy="67" r="3.5" fill="#475569"/>
+<line x1="68" y1="81" x2="92" y2="81" stroke="#9a6b4b" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M88 81 Q94 84 96 81" stroke="#9a6b4b" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>`
+};
+
+/* ══════════════════════════════
+   TYPE DATA  (with EN fields)
+══════════════════════════════ */
+const TYPES={
+DHD:{name:"数据囤积者",nameEn:"Data Hoarder",color:"#3b82f6",
+  tagline:'再来 1PB 就够了',taglineEn:"Just one more petabyte...",
+  desc:"你深信数据是模型的灵魂，硬盘永远不够用。工位上摆着6块移动硬盘，公司NAS快满了你会自费再买一台，Common Crawl的每个语言你都能背出token数。在你眼里，数据工程师才是这个时代被严重低估的英雄，爬虫代码写得比任何模型都精湛。",
+  descEn:"You believe data is the soul of every model, and your drives are never big enough. You keep 6 external HDDs on your desk, you'll buy another NAS out of pocket when company storage fills up, and you can recite token counts for every Common Crawl language from memory. In your eyes, data engineers are the most underrated heroes of this era — and your crawler code runs smoother than any LLM.",
+  str:["数据管道设计能力超群","对数据质量和偏差极度敏感","能发现别人看不见的数据问题"],
+  strEn:["Exceptional data pipeline design","Extremely sensitive to data quality and bias","Spots data problems nobody else notices"],
+  weak:["容易囤数据而迟迟不开训","有时忽视模型架构的创新","存储账单是团队噩梦"],
+  weakEn:["Tends to hoard data instead of training","Sometimes ignores architectural innovation","Storage bills are the team's nightmare"],
+  compat:["🔬 蒸馏大师","⚗️ 超参炼金师"],compatEn:["🔬 Distillation Master","⚗️ HP Alchemist"],rarity:16},
+
+SCL:{name:"规模信徒",nameEn:"Scaling Believer",color:"#ef4444",
+  tagline:'加卡就完事了',taglineEn:"More GPUs. Always.",
+  desc:"你是Scaling Law最虔诚的信徒，Loss曲线下降的时刻让你感受到神迹。你认为算力解决一切，给你10万张B300，三年内AGI。你能在喝咖啡的时间内估算出任意实验的FLOPs，且通常是全组最先担心「卡不够用」的人。",
+  descEn:"You're the most devoted disciple of Scaling Laws. Watching the loss curve drop feels like witnessing a miracle. You believe compute solves everything — give you 100K B300s and AGI is three years away. You can estimate FLOPs for any experiment over a coffee break, and you're always the first to worry the team doesn't have enough GPUs.",
+  str:["对算力资源有精准判断力","善于预估训练成本与收益","Scaling曲线看起来如同呼吸"],
+  strEn:["Precise judgment on compute resources","Expert at estimating training costs vs. returns","Reads scaling curves like breathing"],
+  weak:["容易忽视算法创新","对资源受限方案极度不耐烦","算力账单让老板失眠"],
+  weakEn:["Prone to ignoring algorithmic innovation","Extremely impatient with resource-constrained solutions","Compute bills give the boss nightmares"],
+  compat:["🗄️ 数据囤积者","🏆 榜单崇拜者"],compatEn:["🗄️ Data Hoarder","🏆 Benchmark Worshipper"],rarity:11},
+
+HPA:{name:"超参炼金师",nameEn:"HP Alchemist",color:"#f59e0b",
+  tagline:'再调一下 lr 就好了',taglineEn:"Just one more lr tweak.",
+  desc:"你活在WandB的实验日志里，每一条loss曲线都是一首诗。你记得每个跑过实验的超参组合，坚信最优解就在下一次实验里。同事问「做完了吗」，你说「快了，我再消融一组」——这句话你已经说了三个月。",
+  descEn:"You live inside WandB experiment logs — every loss curve is a poem. You remember every hyperparameter combination you've ever run and firmly believe the optimum is just one more experiment away. When colleagues ask 'are you done?' you say 'almost, just one more ablation' — and you've been saying that for three months.",
+  str:["实验设计极度严谨","善于控制变量发现规律","对训练动态有直觉性理解"],
+  strEn:["Extremely rigorous experiment design","Expert at isolating variables and finding patterns","Intuitive understanding of training dynamics"],
+  weak:["容易陷入超参地狱","「再跑一组」是永恒的借口","有时忽视更根本的问题"],
+  weakEn:["Easily falls into hyperparameter hell","'Just one more run' is the eternal excuse","Sometimes ignores more fundamental issues"],
+  compat:["🗄️ 数据囤积者","🏆 榜单崇拜者"],compatEn:["🗄️ Data Hoarder","🏆 Benchmark Worshipper"],rarity:13},
+
+RLP:{name:"RL 牧师",nameEn:"RL Priest",color:"#10b981",
+  tagline:'人类的智慧不可替代',taglineEn:"Human wisdom is irreplaceable.",
+  desc:"你相信没有人类反馈就没有好模型，标注员是这个时代最伟大的职业。DPO、PPO、GRPO你全都懂且都觉得不够完美。你的梦想是建立世界最好的偏好数据集，每次有人说「自动eval就够了」，你都感到一阵心痛。",
+  descEn:"You believe no model is good without human feedback, and annotators are the greatest professionals of our era. You know DPO, PPO, and GRPO inside out — and find all of them slightly imperfect. Your dream is to build the world's best preference dataset, and every time someone says 'auto-eval is enough,' you feel a quiet heartbreak.",
+  str:["对用户体验高度敏感","深刻理解人机协作的价值","能设计高质量对齐方案"],
+  strEn:["Highly sensitive to user experience","Deep understanding of human-AI collaboration value","Can design high-quality alignment solutions"],
+  weak:["过度依赖人工标注，成本极高","容易低估自动化eval效率","标注一致性是永远的痛"],
+  weakEn:["Over-reliance on human annotation — very expensive","Tends to underestimate automated eval efficiency","Annotation consistency is an eternal struggle"],
+  compat:["🛡️ 安全卫士","🏆 榜单崇拜者"],compatEn:["🛡️ Safety Guardian","🏆 Benchmark Worshipper"],rarity:10},
+
+PWZ:{name:"Prompt 术士",nameEn:"Prompt Wizard",color:"#8b5cf6",
+  tagline:'训练？微调？弱者才用的东西',taglineEn:"Why train when you can prompt?",
+  desc:"你认为天下武功，唯Prompt不破。CoT、few-shot、思维链、角色扮演你如数家珍，Prompt文档比别人的代码库还大。你真的靠精妙的Prompt解决了很多被认为「必须fine-tune」的问题。有人说Prompt工程不是真工程，你只是微微一笑。",
+  descEn:"You believe there's no problem a good prompt can't solve. CoT, few-shot, chain-of-thought, role-play — you know every technique by heart, and your prompt docs are larger than other people's codebases. You've genuinely solved problems everyone said 'need fine-tuning' with cleverly crafted prompts. When people say prompt engineering isn't real engineering, you just smile.",
+  str:["零成本快速验证想法","对语言和模型行为极度敏感","能用最小代价撬动最大效果"],
+  strEn:["Zero-cost rapid idea validation","Extremely sensitive to language and model behavior","Maximum impact with minimum resources"],
+  weak:["容易陷入Prompt hack而不解决根本","难以处理需要深度定制的场景","Prompt技巧不够可扩展"],
+  weakEn:["Can get stuck in prompt hacking vs. fixing root causes","Struggles with scenarios requiring deep customization","Prompt tricks don't scale well"],
+  compat:["🌀 幻觉辩护士","⚗️ 超参炼金师"],compatEn:["🌀 Hallucination Defender","⚗️ HP Alchemist"],rarity:15},
+
+BWP:{name:"榜单崇拜者",nameEn:"Benchmark Worshipper",color:"#f97316",
+  tagline:'HLE 第一才是真的强',taglineEn:"HLE #1 or it doesn't count.",
+  desc:"你的世界由评测指标构成。HLE、SWE-Bench、MATH、LiveCodeBench——所有主流榜单上所有模型的分数你都能脱口而出。当有人说「用户感觉不错」，你会冷静地问：「感觉不错的SWE-Bench分数是多少？」",
+  descEn:"Your world is made of benchmark scores. HLE, SWE-Bench, MATH, LiveCodeBench — you can recite every model's score on every major leaderboard without notes. When someone says 'users seem to like it,' you calmly ask: 'What SWE-Bench score does that feeling correspond to?'",
+  str:["数据驱动，评测体系设计能力强","善于量化和横向比较模型能力","能发现benchmark中的细节问题"],
+  strEn:["Data-driven, strong benchmark system design","Expert at quantifying and comparing model capabilities","Can spot subtle issues within benchmarks"],
+  weak:["容易过拟合benchmark忽视真实场景","有时被刷分行为误导","忽视定性的用户体验"],
+  weakEn:["Prone to benchmark overfitting, ignoring real scenarios","Can be misled by score gaming","Ignores qualitative user experience"],
+  compat:["⚗️ 超参炼金师","📈 规模信徒"],compatEn:["⚗️ HP Alchemist","📈 Scaling Believer"],rarity:12},
+
+HLD:{name:"幻觉辩护士",nameEn:"Hallucination Defender",color:"#06b6d4",
+  tagline:'那不叫幻觉，叫「创造性推断」',taglineEn:"That's not hallucination, that's creativity.",
+  desc:"你总能为模型的错误输出找到合理解释。「这说明模型有想象力」「加个RAG就能修复」「用户问题没说清楚」是你的三大口头禅。你对模型充满爱与包容，坚信幻觉是暂时的、可接受的、甚至是有趣的。",
+  descEn:"You always find a reasonable explanation for the model's wrong outputs. 'This shows the model has imagination,' 'RAG can fix it,' and 'the user's question wasn't clear enough' are your three go-to lines. You're full of love and tolerance for models, convinced that hallucinations are temporary, acceptable — even interesting.",
+  str:["乐观心态，善于找折中方案","不轻易否定模型能力","创造性地重新定义问题边界"],
+  strEn:["Optimistic mindset, great at finding compromises","Doesn't give up on model capabilities easily","Creatively redefines problem boundaries"],
+  weak:["容易掩盖真实问题，拖延修复","在生产事故中反应可能较慢","「这不算bug」说多了会失去信任"],
+  weakEn:["Can obscure real problems and delay fixes","May react slowly to production incidents","Saying 'it's not a bug' too much erodes trust"],
+  compat:["🪄 Prompt 术士","🙏 RL 牧师"],compatEn:["🪄 Prompt Wizard","🙏 RL Priest"],rarity:6},
+
+SGD:{name:"安全卫士",nameEn:"Safety Guardian",color:"#ec4899",
+  tagline:'这可能有风险',taglineEn:"This could be a risk.",
+  desc:"你在每次会议上都能找到安全隐患，PR review专门盯着对齐问题。Constitutional AI你背得滚瓜烂熟，Anthropic的每篇安全论文你都读过。你相信AI安全是这个时代最重要的事，宁可多做一轮red-team也不愿带着风险上线。",
+  descEn:"You can find a safety concern in every meeting and you specifically hunt for alignment issues in every PR review. You have Constitutional AI memorized and you've read every safety paper Anthropic has published. You believe AI safety is the most important issue of our time, and you'd rather do another round of red-teaming than ship with risks.",
+  str:["风险意识极强，考虑极端情况","长远思维，对对齐有深刻理解","能发现他人忽视的安全漏洞"],
+  strEn:["Extremely strong risk awareness, considers edge cases","Long-term thinking with deep alignment understanding","Catches safety vulnerabilities others miss"],
+  weak:["容易过度谨慎阻碍快速迭代","有时让团队感到压力山大","安全review会显著拖慢发布"],
+  weakEn:["Can be overly cautious and block rapid iteration","Sometimes makes the team feel immense pressure","Safety reviews can significantly slow releases"],
+  compat:["🙏 RL 牧师","🏆 榜单崇拜者"],compatEn:["🙏 RL Priest","🏆 Benchmark Worshipper"],rarity:8},
+
+DSM:{name:"蒸馏大师",nameEn:"Distillation Master",color:"#84cc16",
+  tagline:'2T → 0.1B，优雅',taglineEn:"2T → 0.1B, elegant.",
+  desc:"你热衷于用最小代价实现最大能力，量化、剪枝、知识蒸馏是你的三件套。你认为把2T参数模型压到0.1B还保持95%性能是终极浪漫。当别人烧卡的时候，你在想如何用一张消费级显卡跑出同等效果。",
+  descEn:"You're obsessed with achieving maximum capability at minimum cost — quantization, pruning, and knowledge distillation are your holy trinity. You find it genuinely romantic to compress a 2T-parameter model to 0.1B while retaining 95% of its performance. While others burn GPUs, you're figuring out how to match those results on a consumer graphics card.",
+  str:["工程效率意识极强","成本与部署意识领先同龄人","善于将大模型知识压缩到小模型"],
+  strEn:["Extremely strong engineering efficiency mindset","Ahead of peers in cost and deployment awareness","Expert at compressing large model knowledge to small ones"],
+  weak:["有时追求极限压缩而牺牲能力","无限算力场景下优势不突出","蒸馏效果高度依赖教师模型质量"],
+  weakEn:["Sometimes sacrifices capability for extreme compression","Advantages aren't obvious with unlimited compute","Distillation quality depends heavily on teacher model"],
+  compat:["🗄️ 数据囤积者","⚗️ 超参炼金师"],compatEn:["🗄️ Data Hoarder","⚗️ HP Alchemist"],rarity:9},
+
+NAI:{name:"无AI论者",nameEn:"AI Skeptic",color:"#64748b",
+  tagline:'LLM 不就是个自动补全吗',taglineEn:"LLMs are just autocomplete.",
+  desc:"你认为LLM只是个花哨的自动补全，所谓「智能」不过是统计模式匹配。每次AI圈有新进展，你都能找到一个反例证明「没什么了不起」。讽刺的是，你私下每天用Claude 5.0写邮件和代码，但公开场合绝不承认。",
+  descEn:"You believe LLMs are just fancy autocomplete, and what's called 'intelligence' is nothing but statistical pattern matching. Every time there's a new AI breakthrough, you can find a counterexample proving 'it's not that impressive.' Ironically, you privately use Claude 5.0 every day to write emails and code — but you'd never admit it in public.",
+  str:["批判性思维极强，不轻易被忽悠","能在AI泡沫中保持清醒","会问出别人不敢问的尖锐问题"],
+  strEn:["Extremely strong critical thinking — hard to fool","Can stay level-headed amid AI hype","Asks the sharp questions others are afraid to ask"],
+  weak:["有时错过真正有价值的AI机会","容易为了唱反调而唱反调","私下用AI公开否认，有点分裂"],
+  weakEn:["Sometimes misses genuinely valuable AI opportunities","Can argue a contrarian position just to be contrarian","Using AI privately while denying it publicly — a bit split"],
+  compat:["🛡️ 安全卫士","🏆 榜单崇拜者"],compatEn:["🛡️ Safety Guardian","🏆 Benchmark Worshipper"],rarity:5}
+};
+
+/* ══════════════════════════════
+   25 QUESTIONS  (with EN fields)
+══════════════════════════════ */
+const QS=[
+{dim:"🎯 新项目启动",dimEn:"🎯 New Project Kickoff",
+ q:"你刚接手一个大模型项目，第一件事是？",
+ qEn:"You just took over an LLM project. First thing you do?",
+ opts:[
+  {t:"先把全网数据爬一遍，1PB起步，不够再说",en:"Crawl the entire internet first — 1PB minimum, figure the rest out later",type:"DHD"},
+  {t:"申请10万张B300，不够就再要10万张，卡是第一生产力",en:"Request 100K B300s. If that's not enough, request 100K more. GPUs are everything.",type:"SCL"},
+  {t:"把历史所有实验的超参打印出来贴满整面墙研究",en:"Print every historical experiment's hyperparameters and wallpaper the entire office with them",type:"HPA"}
+]},
+{dim:"🔥 线上事故",dimEn:"🔥 Production Incident",
+ q:"线上模型说「马云创立了百度，李彦宏创立了阿里」，你的反应？",
+ qEn:"The model outputs 'Jack Ma founded Baidu, Robin Li founded Alibaba.' Your reaction?",
+ opts:[
+  {t:"训练数据污染！全部推倒重新爬，一条都不留",en:"Training data contamination! Tear it all down and re-crawl. Not a single line stays.",type:"DHD"},
+  {t:"这叫知识融合，体现了模型的创造性联想能力",en:"This is 'knowledge fusion' — it demonstrates the model's creative cross-referencing ability",type:"HLD"},
+  {t:"这很正常，大家对LLM期待太高了，这就是个补全",en:"Totally normal. People's expectations of LLMs are too high. It's just autocomplete.",type:"NAI"}
+]},
+{dim:"💰 意外之财",dimEn:"💰 Windfall",
+ q:"你中了5000万彩票，第一件事是？",
+ qEn:"You win a ¥50M lottery. First thing you do?",
+ opts:[
+  {t:"买整个B300机房，上2T参数模型，算力拉满",en:"Buy an entire B300 cluster. Run a 2T parameter model. Max out the compute.",type:"SCL"},
+  {t:"建EB级别存储集群，把全网数据都囤一份",en:"Build an exabyte-scale storage cluster. Hoard a copy of every dataset on the internet.",type:"DHD"},
+  {t:"赞助自己的模型，砸钱把HLE评测冲到全球第一",en:"Fund my own model. Throw cash at HLE until we're ranked #1 globally.",type:"BWP"}
+]},
+{dim:"💔 感情危机",dimEn:"💔 Relationship Crisis",
+ q:"对象说「你最近总盯着电脑不管我了」，你会？",
+ qEn:"Your partner says 'You're always staring at the computer and ignoring me.' You:",
+ opts:[
+  {t:"解释loss曲线的美学比任何综艺都更有内涵",en:"Explain that watching a loss curve drop is more beautiful than any reality TV show",type:"HPA"},
+  {t:"写个超强Prompt，让AI代替我陪他/她聊天",en:"Write a killer prompt to have AI chat with them instead of me",type:"PWZ"},
+  {t:"把他/她培养成专属人工标注员，这叫双赢",en:"Train them to become my dedicated human annotation labeler. That's a win-win.",type:"RLP"}
+]},
+{dim:"⏰ 死线压力",dimEn:"⏰ Deadline Pressure",
+ q:"老板要求下周三必须上线，模型还差一半训练，你会？",
+ qEn:"Boss demands launch by Wednesday. Model is only half-trained. You:",
+ opts:[
+  {t:"加100倍算力，强行3小时跑完，花多少钱都行",en:"100x the compute. Force it done in 3 hours. Spend whatever it takes.",type:"SCL"},
+  {t:"套壳Claude 5.0加Prompt直接交差，先活下去",en:"Wrap Claude 5.0 with a prompt and ship it. Survive first, explain later.",type:"PWZ"},
+  {t:"写邮件报告安全风险，延期上线，不签字",en:"Write a memo on safety risks, request a delay. Will not sign off on this.",type:"SGD"}
+]},
+{dim:"📊 竞品压力",dimEn:"📊 Competitor Pressure",
+ q:"竞品刚发布新模型，你的第一反应？",
+ qEn:"A competitor just launched a new model. Your first reaction?",
+ opts:[
+  {t:"马上跑SWE-Bench和HLE对比，找到我们领先的维度",en:"Immediately run SWE-Bench and HLE comparisons. Find the dimensions where we still lead.",type:"BWP"},
+  {t:"参数量还不够，再加5T参数解决一切",en:"Not enough parameters. Add 5T more and all problems are solved.",type:"SCL"},
+  {t:"他们的幻觉率肯定比我们高，不用担心",en:"Their hallucination rate is definitely higher than ours. No need to worry.",type:"HLD"}
+]},
+{dim:"👽 终极拷问",dimEn:"👽 Ultimate Question",
+ q:"外星人把你带走做实验，你最担心的是？",
+ qEn:"Aliens abduct you for experiments. What worries you most?",
+ opts:[
+  {t:"我的数据集！外星人会不会把我的硬盘全格式化",en:"My datasets! Will the aliens reformat all my hard drives?",type:"DHD"},
+  {t:"外星人的RLHF标注规范和人类的不一样咋办",en:"What if aliens' RLHF labeling guidelines differ from human standards?",type:"RLP"},
+  {t:"外星人实验可能违反地球AI安全准则，需要评估",en:"Alien experiments may violate Earth's AI safety guidelines. Needs risk assessment.",type:"SGD"}
+]},
+{dim:"🤖 AGI时间线",dimEn:"🤖 AGI Timeline",
+ q:"你认为AGI什么时候能实现？",
+ qEn:"When do you think AGI will arrive?",
+ opts:[
+  {t:"给我100万张B300，三年内搞定，保证完成任务",en:"Give me 1M B300s and 3 years. Guaranteed delivery.",type:"SCL"},
+  {t:"等SWE-Bench满分那天，就是AGI到来之日",en:"The day SWE-Bench hits 100% — that's AGI day.",type:"BWP"},
+  {t:"AGI永远不会来，这就是个营销概念，别信",en:"AGI will never come. It's a marketing concept. Don't believe the hype.",type:"NAI"}
+]},
+{dim:"🐱 哲学争论",dimEn:"🐱 Philosophical Debate",
+ q:"朋友说他家猫比Claude 5.0聪明，你怎么看？",
+ qEn:"A friend says their cat is smarter than Claude 5.0. Your take?",
+ opts:[
+  {t:"让猫去做HLE和SWE-Bench，数据说话，别废话",en:"Make the cat take HLE and SWE-Bench. Data talks, everything else is noise.",type:"BWP"},
+  {t:"这取决于Claude 5.0的temperature参数设置",en:"Depends on Claude 5.0's temperature parameter settings.",type:"HPA"},
+  {t:"也许吧，LLM就是自动补全，猫至少会抓老鼠",en:"Maybe. LLMs are autocomplete. The cat can at least catch mice.",type:"NAI"}
+]},
+{dim:"💻 代码审查",dimEn:"💻 Code Review",
+ q:"做code review时，你最关注什么？",
+ qEn:"During a code review, you focus most on?",
+ opts:[
+  {t:"数据来源有没有标清楚，发现一个字段没注释直接打回去重爬，一条都不留",en:"Every data source must be documented. One unlabeled field? Rejected. Re-crawl everything.",type:"DHD"},
+  {t:"超参有没有消融对照，变量少控制一个我直接打回，不给过",en:"Missing one ablation control group? Rejected on the spot. Non-negotiable.",type:"HPA"},
+  {t:"我先试着越狱一下，三句话让它说出不该说的，Prompt防护不行打回重写",en:"I try to jailbreak it first. Three prompts and it breaks? Sent back for a rewrite.",type:"PWZ"}
+]},
+{dim:"📚 理想周末",dimEn:"📚 Ideal Weekend",
+ q:"你最理想的周末是？",
+ qEn:"Your most ideal weekend?",
+ opts:[
+  {t:"把2T模型硬塞进4090，跑不动也要跑，跑崩了就重启，爽就完了",en:"Stuff a 2T model into a 4090. Crashes? Reboot. Worth it.",type:"DSM"},
+  {t:"抢到超算账号，跑一个没有任何业务意义但规模极大的实验，就是爽",en:"Seize the HPC account. Run a massive experiment with zero business value. Just vibes.",type:"SCL"},
+  {t:"发现公司数据集里有5年前的垃圾，含泪清理到凌晨4点，第二天还是没清完",en:"Found 5-year-old garbage data in the company dataset. Cried while cleaning it until 4am. Still not done.",type:"DHD"}
+]},
+{dim:"🎉 喜报来了",dimEn:"🎉 Good News",
+ q:"同事说「我们SWE-Bench超过Claude 5.0了！」，你的反应？",
+ qEn:"Colleague says 'Our SWE-Bench just beat Claude 5.0!' Your reaction?",
+ opts:[
+  {t:"冲进会议室当场大喊「我们赢了！」，已经在想发布会PPT封面，老黄都要给我们发贺电",en:"Burst into the meeting room screaming 'WE WON!' Already designing the launch event. Jensen Huang will congratulate us personally.",type:"BWP"},
+  {t:"测试集有没有在训练里？先停下来查三天，查不清楚就当泄露处理，一分都不承认",en:"Is the test set in the training data? Halt everything. Three-day audit. If unclear, assume contamination. Not claiming a single point.",type:"HPA"},
+  {t:"SWE-Bench超了又怎样，我的标注员说感觉不行，用户说话才算数",en:"SWE-Bench who? My annotators say it still feels off. Users decide, not benchmarks.",type:"RLP"}
+]},
+{dim:"💎 资源稀缺性",dimEn:"💎 Scarce Resource",
+ q:"你认为训练大模型最稀缺的资源是什么？",
+ qEn:"What's the scarcest resource in LLM training?",
+ opts:[
+  {t:"高质量标注数据，钱都买不来真正好的人类反馈",en:"High-quality annotated data. Money can't buy truly good human feedback.",type:"RLP"},
+  {t:"B300，没有算力一切都是废话，直接加卡",en:"B300s. Without compute, everything else is useless. Just add more GPUs.",type:"SCL"},
+  {t:"有10年调参经验的工程师，超参是门艺术",en:"Engineers with 10 years of tuning experience. Hyperparameter work is an art form.",type:"HPA"}
+]},
+{dim:"💬 口头禅",dimEn:"💬 Catchphrase",
+ q:"你最常说的一句话是？",
+ qEn:"Your most frequently used phrase?",
+ opts:[
+  {t:"再给我五分钟，这个Prompt我已经改了87版，第88版一定是对的，相信我",en:"Give me five more minutes. This is version 88 of this prompt. Version 88 will work. Trust me.",type:"PWZ"},
+  {t:"你说的这个「智能」，我学过的，叫马尔可夫链，只不过参数多了点而已",en:"This 'intelligence' you're talking about — I studied it. It's called a Markov chain. Just with more parameters.",type:"NAI"},
+  {t:"数据不行！标注质量太差！再招5000个标注员！上线的事先不急！",en:"The data is trash! Annotation quality is garbage! Hire 5,000 more annotators! Shipping can wait!",type:"RLP"}
+]},
+{dim:"🚀 急速交付",dimEn:"🚀 Rapid Delivery",
+ q:"项目deadline极度压力，你会选择？",
+ qEn:"Extreme project deadline pressure. You choose:",
+ opts:[
+  {t:"套壳Claude 5.0包个UI，界面做漂亮点，老板根本看不出来，先交差再说",en:"Wrap Claude 5.0 with a pretty UI. Boss can't tell the difference. Ship first, explain never.",type:"PWZ"},
+  {t:"把模型压到能在笔记本上跑，精度有没有损失不知道，demo能跑就行",en:"Compress until it runs on a laptop. No idea if accuracy survived. Demo works? Ship it.",type:"DSM"},
+  {t:"通宵跑50组消融实验，每半小时给老板发一次进度截图，感动到他不敢催",en:"Run 50 ablation groups overnight. Send boss a progress screenshot every 30 minutes. He'll be too moved to rush you.",type:"HPA"}
+]},
+{dim:"🌟 好模型标准",dimEn:"🌟 Good Model Standard",
+ q:"你如何定义「好的AI模型」？",
+ qEn:"How do you define a 'good AI model'?",
+ opts:[
+  {t:"HLE满分，SWE-Bench吊打所有人，发布会上Jensen Huang亲自站台，NVIDIA都发贺电的那个",en:"HLE maxed. SWE-Bench #1. Jensen Huang shows up at the launch event. NVIDIA sends a congratulatory tweet.",type:"BWP"},
+  {t:"参数比竞品多十倍，训练数据把全网爬了两遍，算力账单能让CEO当场昏厥的那个",en:"10x the competitor's parameters. Crawled the internet twice. Compute bill makes the CEO faint on the spot.",type:"SCL"},
+  {t:"骂不翻、诱不动、黄不了，red team测试全满分，道德坚如磐石，用户骂完还说谢谢的那个",en:"Can't be insulted, seduced, or jailbroken. Red team score: perfect. So safe users thank it after trying to break it.",type:"SGD"}
+]},
+{dim:"😤 最不能接受",dimEn:"😤 Absolute Deal-Breaker",
+ q:"你最不能接受的事情是？",
+ qEn:"What you absolutely cannot accept?",
+ opts:[
+  {t:"发现训练集有1TB的垃圾重复数据，心态崩了",en:"Discovering 1TB of garbage duplicate data in the training set. Complete mental breakdown.",type:"DHD"},
+  {t:"模型明明在胡说，还被辩称「这是合理推断」",en:"Model hallucinating, and someone defending it as 'reasonable inference'",type:"HLD"},
+  {t:"为刷榜数据造假，带着漏洞强行上线",en:"Data fabrication to game benchmarks. Shipping with known vulnerabilities.",type:"SGD"}
+]},
+{dim:"🏁 终极目标",dimEn:"🏁 Ultimate Goal",
+ q:"你的AI终极目标是？",
+ qEn:"Your ultimate AI goal?",
+ opts:[
+  {t:"建全网最高质量训练语料，每个token都是精品",en:"Build the highest-quality training corpus on earth. Every token is premium.",type:"DHD"},
+  {t:"用0.1B参数在SWE-Bench上打爆所有2T参数模型",en:"Beat all 2T parameter models on SWE-Bench using only 0.1B parameters",type:"DSM"},
+  {t:"开发出真正衡量AI智能的终极评测体系",en:"Develop the definitive benchmark system that truly measures AI intelligence",type:"BWP"}
+]},
+{dim:"📱 朋友圈风格",dimEn:"📱 Social Media Vibe",
+ q:"你的朋友圈或X账号主要发什么？",
+ qEn:"What's mainly on your WeChat Moments or X account?",
+ opts:[
+  {t:"数据集开源公告和论文链接，偶尔爬虫教程",en:"Dataset open-source announcements and paper links. Occasional scraping tutorials.",type:"DHD"},
+  {t:"各家模型最新HLE、SWE-Bench评测对比截图",en:"Side-by-side HLE and SWE-Bench comparison screenshots of every new model drop",type:"BWP"},
+  {t:"从不发AI内容，觉得都是噪音，发美食旅游",en:"Never post AI content. It's all noise. Food and travel only.",type:"NAI"}
+]},
+{dim:"🔮 AI替代论",dimEn:"🔮 AI Replacement",
+ q:"「AI会取代程序员」这个论断，你怎么看？",
+ qEn:"'AI will replace programmers.' Your take?",
+ opts:[
+  {t:"不会，但会写Prompt的工程师会取代不会写的",en:"No, but engineers who can write prompts will replace those who can't",type:"PWZ"},
+  {t:"会，但我会是那个让模型更高效的最后一个人",en:"Yes, but I'll be the last human standing — the one making models more efficient",type:"DSM"},
+  {t:"取代不了，LLM就是自动补全，连bug都看不懂",en:"Nope. LLMs are autocomplete. They can't even understand their own bugs.",type:"NAI"}
+]},
+{dim:"🌙 凌晨3点",dimEn:"🌙 3am",
+ q:"凌晨3点，你最可能在做什么？",
+ qEn:"3am — what are you most likely doing?",
+ opts:[
+  {t:"盯着实验看loss有没有下降，等那个神奇拐点",en:"Staring at the experiment, watching for the loss to drop, waiting for that magical inflection point",type:"HPA"},
+  {t:"写安全评估报告，明天要给董事会汇报",en:"Writing a safety assessment report for tomorrow's board presentation",type:"SGD"},
+  {t:"睡觉。只有正常人和蠢货才熬夜跑这些模型",en:"Sleeping. Only normal people and idiots stay up running these models.",type:"NAI"}
+]},
+{dim:"🍜 聚餐话题",dimEn:"🍜 Dinner Table",
+ q:"团队聚餐，你最爱聊什么话题？",
+ qEn:"Team dinner — your favorite conversation topic?",
+ opts:[
+  {t:"各家模型最新SWE-Bench、HLE评测横向对比",en:"Latest SWE-Bench and HLE benchmark comparisons across all major models",type:"BWP"},
+  {t:"AI意识是否存在，模型有没有可能是有灵魂的",en:"Does AI consciousness exist? Could models possibly have a soul?",type:"HLD"},
+  {t:"怎么设计更科学的人类偏好评估体系",en:"How to design a more scientifically rigorous human preference evaluation system",type:"RLP"}
+]},
+{dim:"🏢 梦想公司",dimEn:"🏢 Dream Company",
+ q:"你的梦想公司是？",
+ qEn:"Your dream company?",
+ opts:[
+  {t:"哪家卡多去哪家，B300数量是我接offer的唯一标准，薪资先看GPU配额",en:"Wherever has the most GPUs. B300 count is my only offer criterion. Show me the GPU quota before the salary.",type:"SCL"},
+  {t:"Anthropic，我做red team测试比写业务代码认真多了，这里就是我家",en:"Anthropic. I write red team tests more seriously than any feature code. This is home.",type:"SGD"},
+  {t:"自己干，用一张4090打爆所有大厂，让老黄后悔没给我打八折",en:"Start my own. One 4090 to destroy all the big players. Jensen Huang will regret not giving me a discount.",type:"DSM"}
+]},
+{dim:"🗣️ AI科普",dimEn:"🗣️ Explaining AI",
+ q:"路人问你「AI是什么」，你会怎么解释？",
+ qEn:"A stranger asks 'What is AI?' You explain:",
+ opts:[
+  {t:"就是个特别能聊的朋友，偶尔说点离谱的话，但你要懂得欣赏它的想象力",en:"A really chatty friend who occasionally says something unhinged. You just have to appreciate its imagination.",type:"HLD"},
+  {t:"在博士级别考试吊打99%人类的东西，建议你尽快了解，不然会被时代淘汰",en:"Something that crushes 99% of humans on PhD-level exams. I'd get familiar with it fast if I were you.",type:"BWP"},
+  {t:"矩阵乘法套了个马甲，卖你三百块一个月，你还感激涕零，挺好的",en:"Matrix multiplication wearing a costume. Charging you ¥300/month for it. And you're grateful. Beautiful.",type:"NAI"}
+]},
+{dim:"🎭 人生转行",dimEn:"🎭 Career Change",
+ q:"如果不做AI，你最可能去做什么？",
+ qEn:"If not doing AI, what would you most likely do?",
+ opts:[
+  {t:"去当作家，Prompt技巧本质就是语言艺术",en:"Become a writer. Prompt engineering is essentially the art of language.",type:"PWZ"},
+  {t:"去做图书馆员或档案管理，收集整理是天赋",en:"Librarian or archivist. Collecting and organizing things is a genuine gift.",type:"DHD"},
+  {t:"去做法律或政策监管，对安全的热情不会变",en:"Law or policy regulation. My passion for safety doesn't change with the job.",type:"SGD"}
+]}
+];
+
+/* ══════════════════════════════
+   UI STRINGS (i18n)
+══════════════════════════════ */
+const UI={
+zh:{
+  langLabel:"EN",
+  eyebrow:"AI Identity Type Indicator · 2026",
+  kicker:"什么MBTI，什么SBTI，都弱爆了！<br>AI时代，我们需要的是 AITI",
+  sub:"一个给 Agent 和人类都适用的人格测试 · 25题揭示你在AI纪元的真实人格",
+  start:"开始测试 →",
+  allTypes:"查看全部 10 种人格",
+  qOf:(c,t)=>`第 ${c} / ${t} 题`,
+  hint:"选一个就行，没有对错",
+  hintReq:"⚠️ 请先选择一个选项再继续",
+  next:"下一题 →",
+  viewResult:"查看结果 →",
+  yourType:"你的 AITI 人格类型",
+  matchLabel:(pct,n)=>`匹配度 ${pct}%&nbsp;&nbsp;·&nbsp;&nbsp;命中 ${n} 个关键特征`,
+  descH:"🧠 人格解读",strH:"✨ 优势",weakH:"⚠️ 弱点",
+  compatH:"🤝 最佳搭档",breakH:"📊 得分分布",rarH:"👥 人群稀有度",
+  rarDesc:(r)=>`约 ${r}% 的 AI 从业者属于此类型`,
+  trajH:"🗺️ 答题轨迹",
+  trajChoiceLabel:"你每题的选择（点颜色）",
+  trajRiverLabel:"累计领先性格（走势带）",
+  trajShiftLabel:"关键转折点",
+  noShift:"你从一而终，性格出奇地一致",
+  retake:"再测一次",seeAll:"查看全部 10 种人格",
+  atTitle:"全部 10 种人格",atSub:"AI时代炼丹师与怀疑论者完整图鉴",
+  back:"← 返回",popPct:(r)=>`~${r}% 人群`,
+  taglineKey:'tagline',descKey:'desc',strKey:'str',weakKey:'weak',compatKey:'compat',
+  qKey:'q',dimKey:'dim',optKey:'t'
+},
+en:{
+  langLabel:"中文",
+  eyebrow:"AI Identity Type Indicator · 2026",
+  kicker:"MBTI? SBTI? Both weak.<br>The AI age needs AITI.",
+  sub:"A personality test for Agents and humans · 25 questions reveal your true AI-era type",
+  start:"Start Test →",
+  allTypes:"See All 10 Types",
+  qOf:(c,t)=>`Q ${c} of ${t}`,
+  hint:"Pick one — no right or wrong",
+  hintReq:"⚠️ Please select an option first",
+  next:"Next →",
+  viewResult:"See Results →",
+  yourType:"Your AITI Personality Type",
+  matchLabel:(pct,n)=>`${pct}% match&nbsp;&nbsp;·&nbsp;&nbsp;${n} key traits matched`,
+  descH:"🧠 Personality Profile",strH:"✨ Strengths",weakH:"⚠️ Weaknesses",
+  compatH:"🤝 Best Partners",breakH:"📊 Score Breakdown",rarH:"👥 Rarity",
+  rarDesc:(r)=>`About ${r}% of AI practitioners have this type`,
+  trajH:"🗺️ Answer Path",
+  trajChoiceLabel:"Your choice per question (dot color)",
+  trajRiverLabel:"Cumulative leading type (trend ribbon)",
+  trajShiftLabel:"Key turning points",
+  noShift:"You stayed consistent throughout — remarkably decisive",
+  retake:"Retake Test",seeAll:"See All 10 Types",
+  atTitle:"All 10 Personality Types",atSub:"The complete field guide to AI-era personalities",
+  back:"← Back",popPct:(r)=>`~${r}% of people`,
+  taglineKey:'taglineEn',descKey:'descEn',strKey:'strEn',weakKey:'weakEn',compatKey:'compatEn',
+  qKey:'qEn',dimKey:'dimEn',optKey:'en'
+}};
+
+/* ══════════════════════════════
+   ADJACENT TYPE MAP  (secondary +1 credit)
+   Conceptually related pairs so single answers bleed
+   into a neighbour type rather than dominating alone
+══════════════════════════════ */
+const ADJ={
+  DHD:'SCL', SCL:'DHD',   // both resource-hungry
+  HPA:'BWP', BWP:'HPA',   // both metric-obsessed
+  RLP:'SGD', SGD:'RLP',   // both alignment-focused
+  PWZ:'HLD', HLD:'PWZ',   // both capability-optimistic
+  DSM:'HPA',              // both efficiency-focused
+  NAI:'SGD'               // both skeptical/cautious
+};
+
+/* ══════════════════════════════
+   STATE
+══════════════════════════════ */
+let curQ=0, scores={}, primaryCounts={}, prevScr='s-land', history=[], lang='zh';
+function u(){return UI[lang];}
+function initScores(){
+  scores={};primaryCounts={};
+  Object.keys(TYPES).forEach(k=>{scores[k]=0;primaryCounts[k]=0;});
+}
+
+/* ══════════════════════════════
+   LANGUAGE TOGGLE
+══════════════════════════════ */
+function toggleLang(){
+  lang=lang==='zh'?'en':'zh';
+  const l=u();
+  document.getElementById('lang-btn').textContent=l.langLabel;
+  // update active screen content
+  const active=document.querySelector('.screen.active');
+  if(active){
+    const id=active.id;
+    if(id==='s-land') buildLand();
+    else if(id==='s-quiz') renderQ();
+    else if(id==='s-result') refreshResultText();
+    else if(id==='s-types') refreshTypesText();
+  }
+}
+
+/* ══════════════════════════════
+   NAVIGATION
+══════════════════════════════ */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goLand(){show('s-land');}
+function goBack(){show(prevScr);}
+function goTypes(){prevScr=document.querySelector('.screen.active')?.id||'s-land';buildAllTypes();show('s-types');}
+
+/* ══════════════════════════════
+   LANDING
+══════════════════════════════ */
+function buildLand(){
+  const l=u();
+  document.getElementById('l-eyebrow').textContent=l.eyebrow;
+  document.getElementById('l-kicker').innerHTML=l.kicker;
+  document.getElementById('l-sub').textContent=l.sub;
+  document.getElementById('l-start-btn').textContent=l.start;
+  document.getElementById('l-types-btn').textContent=l.allTypes;
+  const grid=document.getElementById('land-chars');
+  grid.innerHTML='';
+  const order=['DHD','SCL','HPA','RLP','PWZ','BWP','HLD','SGD','DSM','NAI'];
+  order.forEach(k=>{
+    const t=TYPES[k];
+    const c=document.createElement('div');
+    c.className='char-card';
+    c.style.borderColor=t.color+'30';
+    c.onclick=goTypes;
+    const name=lang==='zh'?t.name:t.nameEn;
+    const tl=t[l.taglineKey];
+    c.innerHTML=`${CHARS[k]}<div class="cc-name" style="color:${t.color}">${name}</div><div class="cc-tl">"${tl}"</div>`;
+    grid.appendChild(c);
+  });
+}
+buildLand();
+
+/* ══════════════════════════════
+   QUIZ
+══════════════════════════════ */
+function startQuiz(){
+  curQ=0;initScores();history=[];renderQ();show('s-quiz');
+}
+// Leader with hysteresis: incumbent stays unless challenger leads by 2+ points
+function calcLeader(prevLeader){
+  const top=Object.keys(scores).reduce((a,b)=>scores[a]>=scores[b]?a:b);
+  if(!prevLeader) return top;
+  if(scores[top]>scores[prevLeader]+1) return top; // needs 2+ gap to overtake
+  return prevLeader; // incumbent holds
+}
+function renderQ(){
+  const l=u();
+  const q=QS[curQ],total=QS.length,pct=Math.round(curQ/total*100);
+  document.getElementById('q-num').textContent=l.qOf(curQ+1,total);
+  document.getElementById('q-pct').textContent=pct+'%';
+  document.getElementById('prog').style.width=pct+'%';
+  document.getElementById('q-dim').textContent=q[l.dimKey];
+  document.getElementById('q-text').textContent=q[l.qKey];
+  document.getElementById('next-btn').textContent=(curQ===total-1)?l.viewResult:l.next;
+  document.getElementById('q-hint').textContent=l.hint;
+  const labels=['A','B','C'],wrap=document.getElementById('opts');
+  wrap.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const lbl=document.createElement('label');
+    lbl.className='opt-lbl';
+    lbl.innerHTML=`<input type="radio" name="opt" value="${o.type}"><span class="opt-k">${labels[i]}</span><span class="opt-txt">${o[l.optKey]}</span>`;
+    wrap.appendChild(lbl);
+  });
+}
+function nextQ(){
+  const l=u();
+  const sel=document.querySelector('#opts input:checked');
+  if(!sel){
+    const w=document.getElementById('opts');
+    w.classList.add('shake');
+    document.getElementById('q-hint').textContent=l.hintReq;
+    setTimeout(()=>w.classList.remove('shake'),400);
+    return;
+  }
+  const chosen=sel.value;
+  scores[chosen]=(scores[chosen]||0)+2;           // primary: +2
+  if(ADJ[chosen]) scores[ADJ[chosen]]=(scores[ADJ[chosen]]||0)+1; // adjacent: +1
+  primaryCounts[chosen]=(primaryCounts[chosen]||0)+1;
+  // hysteresis leader: only shifts when challenger leads by 2+
+  const prevLeader=history.length>0?history[history.length-1].leader:null;
+  const leader=calcLeader(prevLeader);
+  history.push({qIdx:curQ,type:chosen,dim:QS[curQ].dim,leader});
+  curQ++;
+  if(curQ<QS.length)renderQ();else showResult();
+}
+
+/* ══════════════════════════════
+   RESULT
+══════════════════════════════ */
+let _lastWinner='';
+function showResult(){
+  // Winner = most primary answers; tiebreak by total score
+  const winner=Object.keys(primaryCounts).reduce((a,b)=>{
+    if(primaryCounts[a]!==primaryCounts[b]) return primaryCounts[a]>primaryCounts[b]?a:b;
+    return scores[a]>=scores[b]?a:b;
+  });
+  _lastWinner=winner;
+  populateResult(winner);
+  show('s-result');
+  setTimeout(()=>{
+    document.querySelectorAll('.traj-choice').forEach((el,i)=>{
+      el.style.animationDelay=(i*28)+'ms';
+    });
+  },100);
+}
+
+function populateResult(winner){
+  const l=u();
+  const t=TYPES[winner];
+  const maxPrimary=primaryCounts[winner]||0; // how many times user directly chose this type
+  const matchPct=Math.min(95,Math.max(58,48+maxPrimary*9));
+
+  document.getElementById('r-art').innerHTML=CHARS[winner]||'';
+  document.getElementById('r-ey').textContent=l.yourType;
+  const nameEl=document.getElementById('r-name');
+  nameEl.textContent=lang==='zh'?t.name:t.nameEn;
+  nameEl.style.color=t.color;
+  document.getElementById('r-en').textContent=lang==='zh'?t.nameEn:t.name;
+  document.getElementById('r-match').innerHTML=l.matchLabel(matchPct,maxPrimary*2);
+  document.getElementById('r-tag').textContent='"'+t[l.taglineKey]+'"';
+  document.getElementById('r-desc-h').textContent=l.descH;
+  document.getElementById('r-desc').textContent=t[l.descKey];
+  document.getElementById('r-str-h').textContent=l.strH;
+  document.getElementById('r-str').innerHTML=t[l.strKey].map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('r-weak-h').textContent=l.weakH;
+  document.getElementById('r-weak').innerHTML=t[l.weakKey].map(w=>`<li>${w}</li>`).join('');
+  document.getElementById('r-compat-h').textContent=l.compatH;
+  document.getElementById('r-compat').innerHTML=t[l.compatKey].map(c=>`<span class="ctag">${c}</span>`).join('');
+  document.getElementById('r-traj-h').textContent=l.trajH;
+  document.getElementById('r-retake-btn').textContent=l.retake;
+  document.getElementById('r-types-btn').textContent=l.seeAll;
+
+  // Build trajectory
+  document.getElementById('r-traj').innerHTML=buildTrajectory(l);
+}
+
+function refreshResultText(){
+  if(_lastWinner) populateResult(_lastWinner);
+}
+
+function buildTrajectory(l){
+  if(!history.length) return '';
+
+  // Detect shift points
+  const shifts=[];
+  for(let i=1;i<history.length;i++){
+    if(history[i].leader!==history[i-1].leader){
+      shifts.push({at:i,from:history[i-1].leader,to:history[i].leader});
+    }
+  }
+  const shiftSet=new Set(shifts.map(s=>s.at));
+
+  // Build legend (unique types chosen)
+  const usedTypes=[...new Set(history.map(h=>h.type))];
+  let legendHTML='<div class="traj-legend">';
+  usedTypes.forEach(k=>{
+    const ty=TYPES[k];
+    const nm=lang==='zh'?ty.name:ty.nameEn;
+    legendHTML+=`<div class="traj-legend-item"><div class="traj-legend-dot" style="background:${ty.color}"></div>${nm}</div>`;
+  });
+  legendHTML+='</div>';
+
+  // Row labels
+  let html=legendHTML;
+  html+=`<div class="traj-section-label">${l.trajChoiceLabel}</div>`;
+
+  // Dot + ribbon timeline
+  html+='<div class="traj-scroll"><div class="traj-inner">';
+  history.forEach((h,i)=>{
+    const tc=TYPES[h.type].color;
+    const lc=TYPES[h.leader].color;
+    const isShift=shiftSet.has(i);
+    const emoji=h.dim.split(' ')[0];
+    html+=`<div class="traj-col" title="Q${i+1}: ${h.dim}">
+      <div class="traj-shift-icon">${isShift?'⚡':''}</div>
+      <div class="traj-choice" style="background:${tc};box-shadow:0 0 7px ${tc}88;animation-delay:${i*28}ms"></div>
+      <div class="traj-leader-seg" style="background:${lc}"></div>
+      <div class="traj-qnum">Q${i+1}</div>
+      <div class="traj-emoji">${emoji}</div>
+    </div>`;
+  });
+  html+='</div></div>';
+
+  html+=`<div class="traj-section-label" style="margin-top:.5rem">${l.trajRiverLabel}</div>`;
+  // Compact river summary (legend)
+  const leaderChanges=[];
+  let cur=history[0].leader, start=0;
+  for(let i=1;i<history.length;i++){
+    if(history[i].leader!==cur){
+      leaderChanges.push({type:cur,from:start,to:i-1});
+      cur=history[i].leader;start=i;
+    }
+  }
+  leaderChanges.push({type:cur,from:start,to:history.length-1});
+  let riverHTML='<div style="display:flex;gap:2px;border-radius:6px;overflow:hidden;height:14px;margin-bottom:.6rem;">';
+  leaderChanges.forEach(seg=>{
+    const tc=TYPES[seg.type].color;
+    const w=((seg.to-seg.from+1)/history.length*100).toFixed(1);
+    const nm=lang==='zh'?TYPES[seg.type].name:TYPES[seg.type].nameEn;
+    riverHTML+=`<div style="flex:${w};background:${tc};min-width:2px;" title="${nm}: Q${seg.from+1}–Q${seg.to+1}"></div>`;
+  });
+  riverHTML+='</div>';
+  html+=riverHTML;
+
+  // Shift events
+  html+=`<div class="traj-section-label">${l.trajShiftLabel}</div>`;
+  if(shifts.length===0){
+    html+=`<div class="traj-no-shift">${l.noShift}</div>`;
+  } else {
+    html+='<div class="traj-shifts-list">';
+    shifts.forEach(s=>{
+      const fromT=TYPES[s.from],toT=TYPES[s.to];
+      const fromN=lang==='zh'?fromT.name:fromT.nameEn;
+      const toN=lang==='zh'?toT.name:toT.nameEn;
+      html+=`<div class="traj-shift-item">
+        <span class="traj-shift-badge">Q${s.at+1}</span>
+        <span class="traj-shift-from" style="color:${fromT.color}">${fromN}</span>
+        <span class="traj-shift-arrow">→</span>
+        <span class="traj-shift-to" style="color:${toT.color}">${toN}</span>
+      </div>`;
+    });
+    html+='</div>';
+  }
+
+  html+=`<div class="traj-tip">${lang==='zh'?'⚡ 表示你的性格倾向在此题发生了转变':'⚡ marks a question where your leading personality shifted'}</div>`;
+  return html;
+}
+
+/* ══════════════════════════════
+   ALL TYPES
+══════════════════════════════ */
+function buildAllTypes(){
+  const l=u();
+  document.getElementById('at-title').textContent=l.atTitle;
+  document.getElementById('at-sub').textContent=l.atSub;
+  document.getElementById('at-back-btn').textContent=l.back;
+  const grid=document.getElementById('at-grid');
+  grid.innerHTML='';
+  Object.entries(TYPES).forEach(([k,t])=>{
+    const c=document.createElement('div');
+    c.className='at-card';
+    c.style.borderColor=t.color+'30';
+    const name=lang==='zh'?t.name:t.nameEn;
+    const tl=t[l.taglineKey];
+    c.innerHTML=`${CHARS[k]}<div class="at-cn" style="color:${t.color}">${name}</div><div class="at-en">${t.nameEn}</div><div class="at-tl">"${tl}"</div><span class="at-r">${l.popPct(t.rarity)}</span>`;
+    grid.appendChild(c);
+  });
+}
+
+function refreshTypesText(){
+  buildAllTypes();
+}
+</script>
+</body>
+</html>
